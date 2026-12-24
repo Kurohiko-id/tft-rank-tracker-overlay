@@ -1,0 +1,28 @@
+[package]
+name = "tft-rank-tracker"
+version = "0.5.0"
+edition = "2024"
+description = "TFT rank overlay for OBS"
+
+[dependencies]
+slint = { version = "1.19", features = ["unstable-winit-030"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny_http = "0.12"
+ureq = { version = "2", features = ["json"] }
+arboard = "3"
+open = "5"
+ring = "0.17"
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

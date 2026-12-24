@@ -1,0 +1,394 @@
+import { LineEdit, Palette } from "std-widgets.slint";
+
+global C {
+    out property <color> bg: #14171d;
+    out property <color> bar: #101318;
+    out property <color> card: #1b1f27;
+    out property <color> line: #2a2f39;
+    out property <color> text: #eef0f2;
+    out property <color> dim: #a3adb8;
+    out property <color> teal: #6fd0c4;
+    out property <color> gold: #e2b45c;
+    out property <color> blue: #5b8def;
+    out property <string> head: "Bahnschrift";
+}
+
+// Bahasa teks: Inggris, atau Indonesia kalau `id`
+export global L { in-out property <bool> id; }
+
+export struct Design { id: string, name: string, thumb: image }
+export struct Bentuk { id: string, name: string, w: int, h: int }
+
+export component Tray inherits SystemTrayIcon {
+    callback show-window();
+    callback quit();
+    callback update();
+    in property <string> new-version;
+    icon: @image-url("ikon.png");
+    tooltip: "TFT Rank Tracker Overlay";
+    clicked => { show-window(); }
+    Menu {
+        MenuItem { title: (L.id ? "Buka" : "Open"); activated => { show-window(); } }
+        if root.new-version != "" : MenuItem { title: (L.id ? "Update ke " : "Update to ") + root.new-version; activated => { update(); } }
+        MenuItem { title: (L.id ? "Keluar" : "Quit"); activated => { quit(); } }
+    }
+}
+
+component Btn inherits Rectangle {
+    in property <string> text;
+    in property <string> label: text;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    out property <bool> hover: ta.has-hover || fs.has-focus;
+    callback clicked();
+    width: lbl.preferred-width + 26px;
+    height: 28px;
+    border-radius: 6px;
+    border-width: fs.has-focus ? 2px : 1px;
+    border-color: fs.has-focus ? #9dbcf8 : primary ? C.blue : ta.has-hover ? #7d8aa0 : #3d4656;
+    background: primary ? (ta.has-hover ? #7ba4f5 : C.blue) : (ta.has-hover ? #2b3240 : #232936);
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+    lbl := Text { text: root.text; color: root.primary ? #07090d : C.text; font-size: 12px; font-weight: root.primary ? 700 : 600; }
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    fs := FocusScope { enabled: root.enabled; focus-on-click: false; key-pressed(e) => { if (e.text == " " || e.text == Key.Return) { root.clicked(); return accept; } reject } }
+}
+
+component Dim inherits Text { color: C.dim; font-size: 13px; }
+
+component Preview inherits Rectangle {
+    in property <image> pic;
+    in property <Bentuk> b;
+    in property <bool> tall;
+    in property <bool> enabled;
+    callback copy(bool); // true = link TikTok
+    callback view();
+    callback point(bool);
+    property <length> pw: b.w * 0.74px;
+    property <length> ph: b.h * 0.74px;
+    property <length> cy: ph + 6px;
+    width: tall ? 180px : 560px;
+    height: cy + (tall ? 94px : 28px);
+    TouchArea { changed has-hover => { if (self.has-hover) { root.point(false); } } }
+    Image { x: 0; y: 0; width: root.pw; height: root.ph; source: root.pic; }
+    nm := Text { x: 0; y: root.cy + (root.tall ? 0px : 4px); text: root.b.name; font-family: C.head; font-size: 15px; font-weight: 600; color: C.text; }
+    sz := Dim { x: nm.preferred-width + 8px; y: root.cy + (root.tall ? 2px : 6px); font-size: 12px; text: root.b.w + " × " + root.b.h; }
+    a := Btn {
+        x: root.tall ? 0px : sz.x + sz.preferred-width + 12px; y: root.tall ? root.cy + 26px : root.cy;
+        width: root.tall ? 118px : 78px;
+        primary: true; enabled: root.enabled; text: (L.id ? "Salin link" : "Copy link"); label: (L.id ? "Salin link " : "Copy link ") + root.b.name;
+        clicked => { root.copy(false); }
+        changed hover => { if (self.hover) { root.point(false); } }
+    }
+    t := Btn {
+        x: root.tall ? 0px : a.x + a.width + 8px; y: root.tall ? root.cy + 62px : root.cy;
+        width: root.tall ? 180px : 92px;
+        enabled: root.enabled; text: (L.id ? "Salin TikTok" : "Copy TikTok"); label: (L.id ? "Salin link TikTok LIVE Studio " : "Copy TikTok LIVE Studio link ") + root.b.name;
+        clicked => { root.copy(true); }
+        changed hover => { if (self.hover) { root.point(true); } }
+    }
+    Btn {
+        x: root.tall ? 126px : t.x + t.width + 8px; y: a.y;
+        width: 54px;
+        enabled: root.enabled; text: (L.id ? "Lihat" : "View"); label: (L.id ? "Lihat " : "View ") + root.b.name;
+        clicked => { root.view(); }
+    }
+}
+
+component Switch inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in-out property <bool> on;
+    height: 58px;
+    accessible-role: switch;
+    accessible-label: text;
+    accessible-description: hint;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { on = !on; }
+    Rectangle { y: 0; height: 1px; background: C.line; }
+    Text { x: 0; y: 11px; text: root.text; color: C.text; font-size: 13px; font-weight: 600; }
+    Dim { x: 0; y: 31px; width: 360px; text: root.hint; font-size: 12px; overflow: elide; }
+    Rectangle {
+        x: parent.width - 40px; y: 18px; width: 40px; height: 22px; border-radius: 11px;
+        background: root.on ? C.blue : #39414f; border-width: fs.has-focus ? 2px : 1px;
+        border-color: fs.has-focus ? #cfe0ff : root.on ? C.blue : #5b6679;
+        Rectangle { x: root.on ? 21px : 3px; y: 3px; width: 16px; height: 16px; border-radius: 8px; background: root.on ? white : #c6ccd4; animate x { duration: 120ms; } }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.on = !root.on; } }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == " " || e.text == Key.Return) { root.on = !root.on; return accept; } reject } }
+}
+
+component MenuLink inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 33px;
+    border-radius: 5px;
+    background: ta.has-hover || fs.has-focus ? #343d4f : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+    Text { x: 10px; text: root.text; color: C.text; font-size: 13px; font-weight: 600; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == " " || e.text == Key.Return) { root.clicked(); return accept; } reject } }
+}
+
+export component AppWindow inherits Window {
+    title: "TFT Rank Tracker Overlay";
+    icon: @image-url("ikon.png");
+    width: 1180px;
+    height: 726px;
+    background: C.bg;
+    default-font-family: "Segoe UI";
+    default-font-size: 13px;
+
+    in property <[Design]> designs;
+    in property <[image]> previews;   // urutan sama dengan `shapes`
+    out property <[Bentuk]> shapes: [
+        { id: "strip", name: "Strip", w: 756, h: 110 }, { id: "kartu", name: (L.id ? "Kartu" : "Card"), w: 600, h: 250 },
+        { id: "ringkas", name: (L.id ? "Ringkas" : "Compact"), w: 380, h: 160 }, { id: "tegak", name: (L.id ? "Tegak" : "Tall"), w: 240, h: 420 },
+    ];
+    in-out property <int> design;
+    in property <image> emblem;
+    in property <string> tier;
+    in property <string> lp;
+    in property <string> record;
+    in property <string> who;
+    in property <[int]> places;       // selalu 10; 0 = belum ada game
+    in property <string> avg: "–";
+    in property <string> status;
+    in property <bool> ok;
+    in property <int> port;
+    in property <string> tiktok-host;
+    in-out property <string> toast;
+    // Pengaturan
+    in-out property <bool> settings-open;
+    in property <string> riot-id;
+    in property <bool> has-key;
+    in property <bool> local-file;
+    in property <bool> ranked-only;
+    in property <bool> file-found;
+    in property <string> form-error;
+    // Update
+    in property <string> app-version;
+    in property <string> new-version; // kosong = tidak ada
+    in property <string> update-text;
+    in property <bool> update-busy;
+    callback update();
+    callback version-found();
+    changed new-version => { version-found(); }
+    // Lihat
+    in property <image> big;
+    property <int> view-shape: -1;
+    property <bool> menu-open;
+    property <int> point-shape: 1;
+    property <bool> point-tiktok;
+    property <bool> modal: settings-open || view-shape >= 0;
+    // piksel fisik per piksel logis: gambar disiapkan pas di ukuran ini supaya tajam
+    out property <float> skala: 1px / 1phx;
+    changed skala => { rescale(); }
+    changed design => { pick(design); }
+
+    callback pick(int);
+    callback rescale();
+    callback copy(string, string);
+    callback view(int);
+    callback refresh();
+    callback open-settings();
+    callback save(string, string, bool, bool);
+    callback set-lang(bool); // true = Indonesia
+    callback open-link(string);
+
+    pure function link(s: int, tiktok: bool) -> string {
+        "http://" + (tiktok ? root.tiktok-host : "127.0.0.1") + ":" + root.port + "/overlay?theme=" + root.designs[root.design].id + "&shape=" + root.shapes[s].id
+    }
+    public function say(t: string) { root.toast = t; hide.running = false; hide.running = true; }
+    function do-copy(s: int, tiktok: bool) {
+        root.point-shape = s;
+        root.point-tiktok = tiktok;
+        root.copy(root.link(s, tiktok), (L.id ? "Link " + root.shapes[s].name : root.shapes[s].name + " link") + (L.id ? " tersalin. Ukuran di " : " copied. Size in ") + (tiktok ? "TikTok LIVE Studio " : "OBS ") + root.shapes[s].w + " × " + root.shapes[s].h);
+    }
+    function do-view(s: int) { root.view(s); root.view-shape = s; }
+
+    init => { Palette.color-scheme = ColorScheme.dark; }
+    hide := Timer { interval: 2600ms; running: false; triggered => { root.toast = ""; self.running = false; } }
+
+    // ---------- akun ----------
+    Rectangle {
+        x: 0; y: 0; width: 1180px; height: 106px; background: C.card;
+        Rectangle { y: 105px; height: 1px; background: C.line; }
+        Image { x: 16px; y: 12px; width: 100px; height: 82px; source: root.emblem; }
+        Text { x: 130px; y: 13px; width: 276px; text: root.tier; color: C.teal; font-family: C.head; font-size: 29px; font-weight: 700; overflow: elide; }
+        lpt := Text { x: 130px; y: 50px; text: root.lp; color: C.text; font-size: 15px; font-weight: 700; }
+        Dim { x: root.lp == "" ? 130px : lpt.x + lpt.preferred-width + 5px; y: 52px; text: root.record; }
+        Dim { x: 130px; y: 71px; width: 276px; text: root.who; overflow: elide; }
+        Rectangle { x: 414px; y: 24px; width: 1px; height: 58px; background: #3a414d; }
+        Dim { x: 437px; y: 24px; text: (L.id ? "10 game terakhir, terbaru di kiri" : "Last 10 games, newest on the left"); }
+        for p[i] in root.places : Rectangle {
+            x: 437px + i * 34px; y: 47px; width: 30px; height: 34px;
+            Image { width: 100%; height: 100%; source: @image-url("hex.svg"); colorize: p == 1 ? C.gold : p >= 2 && p <= 4 ? #c6ccd4 : #2c323e; }
+            Text { text: p == 0 ? "–" : p; font-family: C.head; font-size: 15px; font-weight: 700; color: p >= 1 && p <= 4 ? #14171d : C.dim; }
+        }
+        Text { x: 782px; y: 26px; width: 80px; horizontal-alignment: center; text: root.avg; color: C.text; font-family: C.head; font-size: 27px; font-weight: 700; }
+        Dim { x: 782px; y: 60px; width: 80px; horizontal-alignment: center; text: (L.id ? "Rata-rata" : "Average"); }
+        st := Text {
+            x: 880px; y: 8px; width: 284px; height: 38px; text: root.status; color: root.ok ? C.dim : #ff9a8c;
+            horizontal-alignment: right; vertical-alignment: bottom; wrap: word-wrap; overflow: elide;
+        }
+        // lebar satu baris: titik status hanya muat di kiri teks pendek
+        ukur := Text { visible: false; text: root.status; }
+        Rectangle { x: 1164px - ukur.preferred-width - 14px; y: 34px; width: 8px; height: 8px; border-radius: 4px; background: root.ok ? #5cc98a : #ff6b57; visible: ukur.preferred-width < 268px; }
+        set := Btn { x: 1164px - self.width; y: 52px; text: (L.id ? "Pengaturan" : "Settings"); enabled: !root.modal; clicked => { root.open-settings(); } }
+        Btn { x: set.x - self.width - 5px; y: 52px; text: "Refresh"; enabled: !root.modal; clicked => { root.refresh(); } }
+    }
+
+    // ---------- pilihan design ----------
+    Rectangle {
+        x: 0; y: 106px; width: 362px; height: 584px; background: C.card;
+        Rectangle { x: 361px; width: 1px; background: C.line; }
+        rail := FocusScope {
+            enabled: !root.modal;
+            focus-on-click: false;
+            key-pressed(e) => {
+                if (e.text == Key.LeftArrow) { root.design = max(0, root.design - 1); return accept; }
+                if (e.text == Key.RightArrow) { root.design = min(root.designs.length - 1, root.design + 1); return accept; }
+                if (e.text == Key.UpArrow) { root.design = root.design < 2 ? root.design : root.design - 2; return accept; }
+                if (e.text == Key.DownArrow) { root.design = root.design > root.designs.length - 3 ? root.design : root.design + 2; return accept; }
+                reject
+            }
+            for d[i] in root.designs : Rectangle {
+                property <bool> on: i == root.design;
+                x: 15px + mod(i, 2) * 172px; y: 9px + floor(i / 2) * 81px; width: 160px; height: 77px;
+                accessible-role: radio-button;
+                accessible-label: d.name;
+                accessible-checked: on;
+                accessible-action-default => { root.design = i; }
+                Rectangle {
+                    x: 0; y: 0; width: 160px; height: 60px; border-radius: 6px; background: C.bar; border-width: 2px;
+                    border-color: on ? (rail.has-focus ? #cfe0ff : C.blue) : ta.has-hover ? #5b6679 : C.line;
+                    Image { width: 123.5px; height: 52px; source: d.thumb; }
+                }
+                Text { x: 3px; y: 60px; text: d.name; color: on ? C.text : C.dim; font-weight: on ? 700 : 600; font-size: 12px; }
+                ta := TouchArea { enabled: !root.modal; mouse-cursor: pointer; clicked => { root.design = i; } }
+            }
+        }
+    }
+
+    // ---------- empat bentuk ----------
+    Rectangle {
+        x: 362px; y: 106px; width: 818px; height: 584px;
+        Image { width: 100%; height: 100%; source: @image-url("sarang.svg"); }
+        jd := Text { x: 20px; y: 12px; text: root.designs[root.design].name; color: C.text; font-family: C.head; font-size: 23px; font-weight: 700; }
+        Dim { x: jd.x + jd.preferred-width + 14px; y: 21px; text: (L.id ? "4 bentuk, tiap bentuk punya link sendiri." : "4 shapes, each with its own link."); }
+        for b[i] in root.shapes : Preview {
+            x: i == 3 ? 608px : 20px;
+            y: i == 1 ? 175px : i == 2 ? 405px : 49px;
+            b: b; pic: root.previews[i]; tall: i == 3; enabled: !root.modal;
+            copy(t) => { root.do-copy(i, t); }
+            view => { root.do-view(i); }
+            point(t) => { root.point-shape = i; root.point-tiktok = t; }
+        }
+    }
+
+    // ---------- bawah ----------
+    Rectangle {
+        x: 0; y: 690px; width: 1180px; height: 36px; background: C.bar;
+        Rectangle { y: 0; height: 1px; background: C.line; }
+        Rectangle { x: 361px; width: 1px; background: C.line; }
+        Rectangle {
+            x: 8px; y: 4px; width: 112px; height: 28px; border-radius: 6px; border-width: 2px; border-color: sfs.has-focus ? #9dbcf8 : transparent;
+            accessible-role: button;
+            accessible-label: (L.id ? "Buka Kurohiko.id" : "Open Kurohiko.id");
+            accessible-action-default => { root.open-link("https://kurohiko.id"); }
+            Image { x: 8px; width: 14px; height: 16px; source: @image-url("hex.svg"); colorize: C.gold; }
+            Text { x: 30px; text: "Kurohiko.id"; font-size: 13px; font-weight: 700; color: sta.has-hover ? C.gold : C.text; }
+            sta := TouchArea { mouse-cursor: pointer; clicked => { root.open-link("https://kurohiko.id"); } }
+            sfs := FocusScope { enabled: !root.modal; focus-on-click: false; key-pressed(e) => { if (e.text == " " || e.text == Key.Return) { root.open-link("https://kurohiko.id"); return accept; } reject } }
+        }
+        Btn { x: 349px - self.width; y: 5px; height: 26px; text: root.menu-open ? "Support dev  ▼" : "Support dev  ▲"; label: "Support dev"; enabled: !root.modal; clicked => { root.menu-open = !root.menu-open; } }
+        lk := Dim { x: 382px; font-size: 12px; text: (L.id ? "Link " + root.shapes[root.point-shape].name : root.shapes[root.point-shape].name + " link") + (root.point-tiktok ? " (TikTok):" : ":"); }
+        TextInput { x: lk.x + lk.preferred-width + 8px; y: 0; width: 1164px - self.x; height: 100%; vertical-alignment: center; read-only: true; single-line: true; font-family: "Consolas"; font-size: 13px; color: C.text; text: root.link(root.point-shape, root.point-tiktok); }
+        if root.new-version != "" : Btn { x: 1164px - self.width; y: 5px; height: 26px; primary: true; text: root.update-busy ? root.update-text : (L.id ? "Update ke " : "Update to ") + root.new-version; enabled: !root.modal && !root.update-busy; clicked => { root.update(); } }
+    }
+
+    if root.menu-open : TouchArea {
+        clicked => { root.menu-open = false; }
+        mfs := FocusScope {
+            init => { self.focus(); }
+            key-pressed(e) => { if (e.text == Key.Escape) { root.menu-open = false; return accept; } reject }
+            Rectangle {
+                x: 149px; y: 542px; width: 200px; height: 142px; background: #232936; border-width: 1px; border-color: #3d4656; border-radius: 8px;
+                for l[i] in [
+                    { t: "Saweria", u: "https://saweria.co/Kurohiko" }, { t: "SociaBuzz", u: "https://sociabuzz.com/kurohiko/tribe" },
+                    { t: "Ko-fi", u: "https://ko-fi.com/kurohikoid" }, { t: "kurohikotopup.com", u: "https://kurohikotopup.com" },
+                ] : MenuLink { x: 5px; y: 5px + i * 33px; width: 190px; text: l.t; clicked => { root.open-link(l.u); root.menu-open = false; } }
+            }
+        }
+    }
+
+    // ---------- Lihat ----------
+    if root.view-shape >= 0 : TouchArea {
+        clicked => { root.view-shape = -1; }
+        FocusScope {
+            init => { self.focus(); }
+            key-pressed(e) => { if (e.text == Key.Escape || e.text == Key.Return || e.text == " ") { root.view-shape = -1; } accept }
+            Rectangle { background: #07090dcc; }
+            Rectangle {
+                property <Bentuk> b: root.shapes[max(0, root.view-shape)];
+                width: max(b.w * 1px, 300px) + 40px; height: b.h * 1px + 110px; background: C.card; border-width: 1px; border-color: #3a414d; border-radius: 10px;
+                TouchArea { }
+                Text { x: 20px; y: 16px; text: root.designs[root.design].name + ", " + b.name + " " + b.w + " × " + b.h; color: C.text; font-family: C.head; font-size: 18px; font-weight: 700; }
+                Image { y: 52px; width: b.w * 1px; height: b.h * 1px; source: root.big; }
+                Btn { x: parent.width - self.width - 20px; y: parent.height - 44px; text: (L.id ? "Tutup" : "Close"); clicked => { root.view-shape = -1; } }
+            }
+        }
+    }
+
+    // ---------- Pengaturan ----------
+    if root.settings-open : TouchArea {
+        FocusScope {
+            key-pressed(e) => { if (e.text == Key.Escape) { root.settings-open = false; return accept; } reject }
+            Rectangle { background: #07090dcc; }
+            Rectangle {
+                width: 460px; height: 478px; background: C.card; border-width: 1px; border-color: #3a414d; border-radius: 10px;
+                Text { x: 20px; y: 18px; text: (L.id ? "Pengaturan" : "Settings"); color: C.text; font-family: C.head; font-size: 20px; font-weight: 700; }
+                bi := Btn { x: 440px - self.width; y: 17px; height: 26px; primary: L.id; text: "Indonesia"; clicked => { root.set-lang(true); } }
+                Btn { x: bi.x - self.width - 5px; y: 17px; height: 26px; primary: !L.id; text: "English"; clicked => { root.set-lang(false); } }
+                Text { x: 20px; y: 56px; text: "Riot ID"; color: C.text; font-weight: 600; }
+                id := LineEdit { x: 20px; y: 77px; width: 420px; height: 34px; text: root.riot-id; placeholder-text: "kurohiko.id#yutub"; accessible-label: "Riot ID"; init => { self.focus(); } accepted => { sv.clicked(); } }
+                Text { x: 20px; y: 122px; text: "Riot API key"; color: C.text; font-weight: 600; }
+                key := LineEdit { x: 20px; y: 143px; width: 420px; height: 34px; input-type: password; placeholder-text: root.has-key ? (L.id ? "Tersimpan. Isi hanya kalau mau diganti" : "Saved. Type here only to replace it") : "RGAPI-…"; accessible-label: "Riot API key"; accepted => { sv.clicked(); } }
+                kt := Dim { x: 20px; y: 184px; font-size: 12px; text: (L.id ? "Belum punya?" : "No key yet?"); }
+                Rectangle {
+                    x: kt.x + kt.preferred-width + 4px; y: 183px; width: ka.preferred-width; height: 18px;
+                    accessible-role: button;
+                    accessible-label: (L.id ? "Ambil API key gratis di situs Riot" : "Get a free API key from Riot");
+                    accessible-action-default => { root.open-link("https://developer.riotgames.com"); }
+                    ka := Text { x: 0; y: 1px; text: (L.id ? "Ambil gratis di situs Riot" : "Get one free from Riot"); color: kta.has-hover || kfs.has-focus ? white : #9dbcf8; font-size: 12px; font-weight: 600; }
+                    Rectangle { y: 17px; height: 1px; background: ka.color; }
+                    kta := TouchArea { mouse-cursor: pointer; clicked => { root.open-link("https://developer.riotgames.com"); } }
+                    kfs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == " " || e.text == Key.Return) { root.open-link("https://developer.riotgames.com"); return accept; } reject } }
+                }
+                Dim { x: kt.x + kt.preferred-width + ka.preferred-width + 8px; y: 184px; font-size: 12px; text: (L.id ? "· Key hanya disimpan di PC ini." : "· It stays on this PC only."); }
+                lf := Switch { x: 20px; y: 214px; width: 420px; on: root.local-file; text: (L.id ? "Placement langsung muncul" : "Show placements right away"); hint: root.file-found ? (L.id ? "Dibaca dari file hasil game TFT di PC ini. File ditemukan." : "Read from the TFT results file on this PC. File found.") : (L.id ? "TFT belum ditemukan. Aktif sendiri setelah kamu main sekali." : "TFT not found yet. Turns on by itself after your next game."); }
+                ro := Switch { x: 20px; y: 272px; width: 420px; on: root.ranked-only; text: (L.id ? "Hitung game ranked saja" : "Count ranked games only"); hint: (L.id ? "Game Normal tidak masuk 10 game terakhir dan rata-rata." : "Normal games stay out of the last 10 and the average."); }
+                Rectangle { x: 20px; y: 330px; width: 420px; height: 1px; background: C.line; }
+                Dim { x: 20px; y: 341px; width: 420px; font-size: 12px; wrap: word-wrap; text: (L.id ? "Link TikTok tidak kebuka? Jalankan Notepad sebagai administrator, buka file\nC:\\Windows\\System32\\drivers\\etc\\hosts, lalu tambah baris ini:" : "TikTok link not opening? Run Notepad as administrator, open the file\nC:\\Windows\\System32\\drivers\\etc\\hosts and add this line:"); }
+                TextInput { x: 20px; y: 376px; width: 420px; height: 18px; read-only: true; single-line: true; font-family: "Consolas"; font-size: 12px; color: C.text; text: "127.0.0.1 " + root.tiktok-host; }
+                Text { x: 20px; y: 402px; width: 420px; text: root.form-error; color: #ff9a8c; font-size: 12px; }
+                up := Btn { x: 20px; y: 430px; enabled: !root.update-busy; text: root.new-version != "" ? (L.id ? "Update ke " : "Update to ") + root.new-version : (L.id ? "Cek update" : "Check for updates"); clicked => { root.update(); } }
+                Dim { x: up.x + up.width + 10px; y: 436px; width: sv.x - 80px - self.x; font-size: 12px; overflow: elide; text: root.update-text != "" ? root.update-text : (L.id ? "Versi " : "Version ") + root.app-version; }
+                sv := Btn { x: 440px - self.width; y: 430px; primary: true; text: (L.id ? "Simpan" : "Save"); clicked => { root.save(id.text, key.text, lf.on, ro.on); } }
+                Btn { x: sv.x - self.width - 8px; y: 430px; text: (L.id ? "Batal" : "Cancel"); clicked => { root.settings-open = false; } }
+            }
+        }
+    }
+
+    // ---------- pemberitahuan ----------
+    if root.toast != "" : Rectangle {
+        x: 1164px - self.width; y: 642px; width: tt.preferred-width + 30px; height: 38px; background: #232936; border-width: 1px; border-color: #3d4656; border-radius: 6px;
+        Rectangle { x: 0; width: 4px; background: C.teal; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        tt := Text { text: root.toast; color: C.text; font-weight: 600; }
+    }
+}
