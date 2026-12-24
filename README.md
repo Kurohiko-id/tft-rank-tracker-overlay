@@ -7,6 +7,8 @@
 A Teamfight Tactics rank overlay for OBS and TikTok LIVE Studio: rank, LP, wins and losses, your last 10 placements and the average.
 14 designs, 4 shapes each. Every overlay has its own link, so one scene can use several at once. The app is in English and Indonesian.
 
+<a href="https://slint.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/publik/made-with-slint-dark.svg"><img src="assets/publik/made-with-slint-light.svg" alt="Made with Slint" width="140"></picture></a>
+
 ![14 overlay designs](assets/publik/promo-design-en.png)
 
 ## Install

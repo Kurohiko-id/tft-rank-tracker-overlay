@@ -8,6 +8,8 @@ Overlay rank Teamfight Tactics untuk OBS dan TikTok LIVE Studio: rank, LP, menan
 Ada 14 design, masing-masing 4 bentuk. Tiap overlay punya link sendiri, jadi satu scene bisa memakai beberapa sekaligus.
 App tersedia dalam bahasa Inggris dan Indonesia; ganti di Pengaturan (Settings).
 
+<a href="https://slint.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/publik/made-with-slint-dark.svg"><img src="assets/publik/made-with-slint-light.svg" alt="Dibuat dengan Slint" width="140"></picture></a>
+
 ![14 design overlay](assets/publik/promo-design-id.png)
 
 ## Pasang
